@@ -1,0 +1,45 @@
+{
+  "profile": {
+    "firstName": "",
+    "lastName": "",
+    "fullName": "",
+    "email": "",
+    "phone": "",
+    "address": "",
+    "city": "",
+    "state": "",
+    "postalCode": "",
+    "country": "India",
+    "nationality": "Indian",
+    "workAuthCountries": "India",
+    "experienceYears": "1",
+    "linkedin": "",
+    "github": "",
+    "portfolio": "",
+    "currentCompany": "",
+    "currentTitle": "",
+    "pastEmployers": "",
+    "currentCtcLpa": "",
+    "expectedCtcLpa": "",
+    "noticeDays": "14",
+    "relocate": "Yes",
+    "college": "",
+    "degree": "B.Tech",
+    "branch": "Computer Science",
+    "graduationYear": "2025",
+    "cgpa": "",
+    "percentage": "",
+    "workHistory": [],
+    "bio": ""
+  },
+  "saved": {},
+  "finderConfig": {
+    "maxOpenTabs": 3,
+    "pollMinutes": 60,
+    "boards": [
+      "https://boards.greenhouse.io/examplecompany",
+      "https://jobs.lever.co/examplecompany",
+      "https://jobs.ashbyhq.com/examplecompany"
+    ]
+  }
+}
