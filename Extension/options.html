@@ -1,0 +1,177 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Job Form Helper — Settings &amp; Tracker</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px 48px; color: #111; }
+    h1, h2 { margin-top: 24px; border-bottom: 1px solid #e0e0e0; padding-bottom: 6px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; gap: 4px; margin-bottom: 8px; }
+    label.inline { flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
+    input, textarea, select { font: 13px system-ui, sans-serif; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; }
+    textarea { min-height: 90px; }
+    .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+    button { padding: 7px 14px; cursor: pointer; }
+    .workCard { border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin-bottom: 8px; background: #fafafa; }
+    .workCard textarea { min-height: 58px; width: 100%; box-sizing: border-box; }
+    #status { font-size: 13px; font-weight: 600; }
+    #scanErrors { font-size: 12px; color: #c00; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Job Form Helper — Settings &amp; Queue</h1>
+  <p>Everything is stored locally in <code>chrome.storage.local</code> on this browser.</p>
+
+  <h2>1. Personal Profile &amp; Resume</h2>
+  <div class="grid" id="fields"></div>
+
+  <div style="margin-top:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:12px;font-weight:600;">Verified Past Work History (most recent first — ground truth for past-work fill &amp; cross-checking)</span>
+      <button type="button" id="addWorkRow" style="padding:4px 10px;">+ Add Role</button>
+    </div>
+    <div id="workHistoryList"></div>
+  </div>
+
+  <label style="margin-top:10px;">
+    Resume summary (used by Gemini &amp; web-chat fallback to tailor cover letters &amp; per-job skill answers)
+    <textarea id="bio" placeholder="Paste concise factual resume bullets, projects, metrics, and skills here (or click Auto-fill from PDF below)..."></textarea>
+  </label>
+
+  <div class="row">
+    <button id="save">Save Profile</button>
+    <button id="exportJson">Export Profile JSON</button>
+    <button id="importBtn">Import Profile JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" />
+    <span id="status"></span>
+  </div>
+
+  <div class="row" style="margin-top:14px;">
+    <input type="file" id="resume" accept=".pdf" />
+    <span id="resumeName"></span>
+    <button id="extractFromPdf">Auto-fill Bio, Work History &amp; Empty Fields from PDF (Gemini)</button>
+  </div>
+
+  <h2>1b. Custom Q&amp;A Bank (Manual &amp; Learned Answers)</h2>
+  <p style="font-size:12px;color:#555;margin-top:0;">
+    Add separate screening questions here (e.g., <b>Work authorization</b> and <b>Visa sponsorship</b> are treated as completely separate questions and never merged). High-confidence rewordings (&ge;75% match with matching region/qualifiers) auto-fill; borderline matches (50–74%) appear as suggestions; Gemini also matches reworded questions against this bank.
+  </p>
+  <div class="grid">
+    <label>Question (add each distinct question separately)
+      <input id="qaQuestion" placeholder="e.g. Do you require visa sponsorship?" />
+    </label>
+    <label>Answer (e.g. Yes / No / 1)
+      <input id="qaAnswer" placeholder="e.g. No" />
+    </label>
+  </div>
+  <div class="row">
+    <button id="addQa">Add / Update Q&amp;A</button>
+  </div>
+  <div id="qaList" style="max-height:220px;overflow:auto;border:1px solid #ddd;border-radius:4px;padding:8px;font-size:12px;margin-top:8px;"></div>
+
+  <h2>1c. AI Drafting &amp; Cross-Checking (Free Gemini API via Google AI Studio)</h2>
+  <p style="font-size:12px;color:#555;margin-top:0;">
+    Paste a free API key from <code>aistudio.google.com</code> (stored locally, never exported in Profile JSON). By default Gemini uses your Resume summary (<code>bio</code>) + Verified Work History + profile facts + Q&amp;A Bank so calls stay fast (~1–2 s) and never leak CTC, phone, email, street address, or sensitive IDs. (If both <code>bio</code> and Work History are empty, or if you opt in below, it attaches your full Resume PDF.)
+  </p>
+  <div class="grid">
+    <label>Gemini API Key (free tier from aistudio.google.com)
+      <input type="password" id="geminiApiKey" placeholder="AIza..." autocomplete="off" />
+    </label>
+    <label>Gemini Model
+      <select id="geminiModel">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+      </select>
+    </label>
+    <label>Fallback Web Chat Provider (no-key copy button)
+      <select id="webProvider">
+        <option value="gemini">Gemini (gemini.google.com)</option>
+        <option value="claude">Claude (claude.ai)</option>
+        <option value="chatgpt">ChatGPT (chatgpt.com)</option>
+      </select>
+    </label>
+    <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding-bottom:8px;">
+      <label class="inline">
+        <input type="checkbox" id="autoDraftPerJob" checked />
+        Use Gemini AI on form load (uncheck to always fill offline with Profile, Work History &amp; Q&amp;A only)
+      </label>
+      <label class="inline">
+        <input type="checkbox" id="attachPdfEveryCall" />
+        Attach raw Resume PDF on every Gemini call (slower; sends raw PDF)
+      </label>
+    </div>
+  </div>
+  <div class="row">
+    <button id="saveAi">Save AI Settings</button>
+    <button id="testGemini">Test Gemini Key</button>
+  </div>
+
+  <h2>2. Auto-Finder &amp; Rolling Queue Settings</h2>
+  <div class="grid">
+    <label>Rolling pre-filled tabs (1–10; default 3)
+      <input type="number" id="maxOpenTabs" min="1" max="10" value="3" />
+    </label>
+    <label>Auto-scan interval in minutes (0 = manual only, min 15)
+      <input type="number" id="pollMinutes" min="0" value="60" />
+    </label>
+    <label>Max required years of experience
+      <input type="number" id="maxYears" min="0" max="20" value="2" />
+    </label>
+    <label>Minimum matching skills
+      <input type="number" id="minSkills" min="1" max="15" value="3" />
+    </label>
+  </div>
+
+  <label>Company board URLs (one Greenhouse, Lever, or Ashby URL per line; EU boards supported)
+    <textarea id="boards" placeholder="https://boards.greenhouse.io/company1&#10;https://jobs.lever.co/company2&#10;https://jobs.ashbyhq.com/company3"></textarea>
+  </label>
+
+  <div class="grid">
+    <label>Target titles (comma-separated)
+      <textarea id="titles"></textarea>
+    </label>
+    <label>Skip titles (comma-separated)
+      <textarea id="skipTitles"></textarea>
+    </label>
+  </div>
+
+  <label>Target locations (comma-separated)
+    <input id="locations" />
+  </label>
+
+  <label>Target skills (comma-separated; also shared with Gemini for tailored cover letters)
+    <textarea id="skills" style="min-height:60px;"></textarea>
+  </label>
+
+  <div class="row">
+    <button id="saveFinder">Save Finder Settings</button>
+    <button id="scanNow">Scan Boards Now</button>
+  </div>
+
+  <h2>3. Add Manual Job URLs (Workday / Custom Portals)</h2>
+  <label>Paste job URLs (one per line) to push to the front of your rolling queue
+    <textarea id="manualUrls" placeholder="https://company.wd5.myworkdayjobs.com/..."></textarea>
+  </label>
+  <div class="row">
+    <button id="addManual">Add to Queue</button>
+  </div>
+
+  <h2>4. Tracker, CSV Exports &amp; Maintenance</h2>
+  <div class="row">
+    <span id="queueCounts"></span>
+  </div>
+  <div id="scanErrors"></div>
+  <div class="row">
+    <button id="requeueDeferred">Re-queue Closed/Later Tabs</button>
+    <button id="exportAppliedCsv">Export Applied CSV</button>
+    <button id="exportPendingCsv">Export Pending CSV</button>
+    <button id="clearQueue">Clear Pending Queue</button>
+    <button id="clearSaved">Clear Learned Answers (<span id="savedCount">0</span>)</button>
+  </div>
+
+  <h3>Pending Queue Preview (top 30)</h3>
+  <div id="queueList" style="max-height:240px;overflow:auto;border:1px solid #ddd;border-radius:4px;padding:8px;font-size:12px;"></div>
+
+  <script src="options.js"></script>
+</body>
+</html>
